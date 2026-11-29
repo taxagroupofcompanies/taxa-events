@@ -4,3 +4,4 @@ node_modules/
 staff-access.txt
 site.tar.gz
 outputs/
+.vercel/

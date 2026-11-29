@@ -16,3 +16,16 @@ Requires Node.js 24 for the SQLite smoke test.
     node scripts/smoke.mjs
 
 Cloudflare Worker deployment uses the D1 binding in the Sites manifest, the migration in drizzle/, and the secret STAFF_ACCESS_KEY. A fresh deployment starts with an empty event list.
+
+## Supabase and Vercel
+
+Apply the schema in supabase/migrations/202611290001_events.sql to the TAXA Events Supabase project. The schema enables row-level security and restricts the browser-facing Supabase roles. The application accesses Postgres from a Vercel server function.
+
+Set DATABASE_URL as a sensitive production variable in Vercel, using the Supabase transaction pooler URL with the project database password. Set STAFF_ACCESS_KEY as a separate sensitive production variable. Connect only the private TAXA Events repository to Vercel. The build command and routing are defined in vercel.json.
+
+Build and validate the deployment locally with:
+
+    npm ci
+    node scripts/build-vercel.mjs
+    npm run validate
+    node scripts/smoke.mjs
