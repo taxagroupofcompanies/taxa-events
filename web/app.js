@@ -3,6 +3,8 @@ import jsQR from "jsqr";
 import {badgeLink,readBadge} from "./badge-code.js";
 
 const app = document.querySelector("#app");
+const maxPhotoBytes = 2_000_000;
+const photoLimitMessage = "Choose a photo that is 2 MB or smaller.";
 const byId = id => document.getElementById(id);
 const escape = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const attrs = (fields) => Object.fromEntries(new FormData(fields));
@@ -70,7 +72,8 @@ function cover(ctx,img,x,y,size) {
   ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,x,y,size,size);
 }
 async function photo(file) {
-  if (!file?.size || file.size > 15000000) throw new Error("Choose a photo under 15 MB.");
+  if (!file?.size) throw new Error("Choose an image file.");
+  if (file.size > maxPhotoBytes) throw new Error(photoLimitMessage);
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url);
@@ -92,7 +95,11 @@ async function register() {
     +'<section class="panel narrow"><h2>Attendee details</h2><p class="muted">TAXA Group staff will use these details to contact you about payment and prepare your event badge.</p>'
     +'<form id="registration" class="grid"><label>Full name<input name="name" autocomplete="name" required maxlength="100"></label><label>Email address<input type="email" name="email" autocomplete="email" required maxlength="150"></label>'
     +'<label>Phone number<input type="tel" name="phone" autocomplete="tel" required maxlength="40"></label><label>Company (optional)<input name="company" autocomplete="organization" maxlength="120"></label>'
-    +'<label class="full">Badge photo<input type="file" name="photo" accept="image/*" required></label><div class="full"><button>Submit registration</button><p class="notice" id="registration-message" role="status"></p></div></form></section>');
+    +'<label class="full">Badge photo<input type="file" name="photo" accept="image/*" aria-describedby="photo-limit" required><span id="photo-limit" class="muted">Maximum file size: 2 MB</span></label><div class="full"><button>Submit registration</button><p class="notice" id="registration-message" role="status"></p></div></form></section>');
+  byId("registration").elements.photo.addEventListener("change", event => {
+    const file = event.target.files[0];
+    message("registration-message", file?.size > maxPhotoBytes ? photoLimitMessage : "");
+  });
   form("registration",async node => {
     const values = attrs(node);
     await api("register",{...values,event:item.id,photo:await photo(values.photo)});
