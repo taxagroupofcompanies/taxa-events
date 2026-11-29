@@ -3,7 +3,7 @@
   "framework": null,
   "buildCommand": "node scripts/build-vercel.mjs",
   "outputDirectory": "dist/site",
-  "functions": { "api/dispatch.js": { "includeFiles": "dist/server/index.js" } },
+  "functions": { "api/dispatch.js": { "includeFiles": "{dist/server/index.js,supabase/database-ca.crt}" } },
   "rewrites": [
     { "source": "/api/:action((?!dispatch$)[a-z-]+)", "destination": "/api/dispatch?_action=:action" },
     { "source": "/staff", "destination": "/index.html" },

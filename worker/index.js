@@ -119,9 +119,9 @@ export default {
   async fetch(request,env) {
     try { return await route(request,env); }
     catch (err) {
-      console.error(err.message);
+      const code = typeof err.code === "string" && /^[A-Z0-9_]{1,48}$/.test(err.code) ? err.code : "UNKNOWN";
+      console.error("TAXA request failed", code);
       return error("The service encountered a problem. Please try again.",500);
     }
   }
 };
-

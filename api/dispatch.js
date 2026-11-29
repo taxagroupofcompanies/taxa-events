@@ -1,9 +1,10 @@
+import {readFileSync} from "node:fs";
 import postgres from "postgres";
 import worker from "../dist/server/index.js";
 
 const connection = process.env.DATABASE_URL
   ? postgres(process.env.DATABASE_URL, {
-      max: 1, max_pipeline: 1, prepare: false, ssl: { rejectUnauthorized: true },
+      max: 1, max_pipeline: 1, prepare: false, ssl: { ca: readFileSync(new URL("../supabase/database-ca.crt", import.meta.url), "utf8"), rejectUnauthorized: true },
       connect_timeout: 10, idle_timeout: 20
     })
   : null;
