@@ -92,7 +92,7 @@ async function register() {
   const id = new URLSearchParams(location.search).get("event");
   const item = await api("event?id="+encodeURIComponent(id || ""));
   show('<section class="hero"><span class="kicker">TAXA Group • Event registration</span><h1>'+escape(item.title)+'</h1><p>'+escape(date(item.date))+' · '+escape(item.venue)+(item.fee ? ' · '+escape(item.fee) : '')+'</p></section>'
-    +'<section class="panel narrow"><h2>Attendee details</h2><p class="upload-note"><strong>Before you start</strong> Have a badge photo ready. The maximum file size is 2 MB.</p><p class="muted">TAXA Group staff will use these details to contact you about payment and prepare your event badge.</p>'
+    +'<section class="panel narrow"><h2>Attendee details</h2><p class="muted">TAXA Group staff will use these details to contact you about payment and prepare your event badge.</p>'
     +'<form id="registration" class="grid"><label>Full name<input name="name" autocomplete="name" required maxlength="100"></label><label>Email address<input type="email" name="email" autocomplete="email" required maxlength="150"></label>'
     +'<label>Phone number<input type="tel" name="phone" autocomplete="tel" required maxlength="40"></label><label>Company (optional)<input name="company" autocomplete="organization" maxlength="120"></label>'
     +'<label class="full">Badge photo<input type="file" name="photo" accept="image/*" aria-describedby="photo-limit" required><span id="photo-limit" class="muted">Maximum file size: 2 MB</span></label><div class="full"><button>Submit registration</button><p class="notice" id="registration-message" role="status"></p></div></form></section>');
