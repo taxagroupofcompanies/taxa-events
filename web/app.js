@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import jsQR from "jsqr";
+import {badgeLink,readBadge} from "./badge-code.js";
 
 const app = document.querySelector("#app");
 const byId = id => document.getElementById(id);
@@ -114,6 +115,8 @@ async function staff() {
     if (err.status === 401 || err.status === 503) return login(err.status === 503 ? err.message : "");
     throw err;
   }
+  const scanned = readBadge(location.href,location.origin);
+  if (scanned && events.some(item => item.id === scanned.event)) selected = scanned.event;
   if (!event()) selected = events[0]?.id || "";
   show('<section class="hero"><span class="kicker">TAXA Group • Staff workspace</span><h1>Event operations</h1><p>Track registrations, payments and check-ins across your events.</p></section>'
     +'<div class="toolbar"><label>Event<select id="event-select" '+(!events.length ? "disabled" : "")+'>'
@@ -124,6 +127,11 @@ async function staff() {
   click("logout",async () => { await api("logout",{}); events=[]; attendees=[]; selected=""; login(); },"staff-message");
   byId("event-select").onchange = e => { selected=e.target.value; eventWorkspace().catch(err => message("staff-message",err.message)); };
   await eventWorkspace();
+  if (scanned) {
+    history.replaceState(null,"","/staff");
+    try { await verifyBadge(scanned); }
+    catch (error) { message("staff-message",error.message); }
+  }
 }
 
 function dialog(content) {
@@ -207,7 +215,6 @@ async function details(id) {
   click("badge",() => badge(row,event()),"detail-message");
 }
 
-function badgeCode(id) { return "TAXA:"+id; }
 async function badge(row,item) {
   const canvas = Object.assign(document.createElement("canvas"), {width:720,height:1080});
   const ctx = canvas.getContext("2d");
@@ -275,8 +282,8 @@ async function badge(row,item) {
   text("at the entrance.",80,885,"500 22px system-ui","#674f50",270,"left");
 
   // Whole-pixel modules and a four-module white margin keep the exported QR sharp.
-  const modules = QRCode.create(badgeCode(row.id),{errorCorrectionLevel:"M"}).modules;
-  const quiet = 4, pixel = 6;
+  const modules = QRCode.create(badgeLink(location.origin,item.id,row.id),{errorCorrectionLevel:"M"}).modules;
+  const quiet = 4, pixel = Math.floor(246 / (modules.size + quiet * 2));
   const qrSize = (modules.size + quiet * 2) * pixel;
   const qrX = 527 - qrSize / 2, qrY = 852 - qrSize / 2;
   card(400,725,254,254,14,"#fff");
@@ -296,8 +303,13 @@ async function badge(row,item) {
   download.click();
 }
 async function verify(text) {
-  const id=text.replace(/^TAXA:/i,"").trim().toLowerCase();
+  const code = readBadge(text,location.origin);
+  if (!code) throw new Error("This is not a TAXA attendee badge. Scan the QR on the badge or enter its printed code.");
+  await verifyBadge(code);
+}
+async function verifyBadge({id,event:badgeEvent}) {
   const eventId=selected;
+  if (badgeEvent && badgeEvent !== eventId) throw new Error("This badge is for a different event. Select that event before checking in.");
   const row=await getAttendee(id,eventId);
   if (eventId !== selected) return;
   dialog('<h2>'+escape(row.name)+'</h2><div class="detail"><img class="photo" src="'+escape(row.photo)+'" alt="Attendee photo"><div><span class="pill '+(row.approved_at ? "good" : "")+'">'+status(row)+'</span><p class="spaced">'+escape(event().title)+'</p></div></div>'
@@ -339,9 +351,13 @@ async function camera() {
       const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
       const result=jsQR(frame.data,frame.width,frame.height);
       if (result) {
-        stopCamera();
-        verify(result.data).catch(err => message("scan-message",err.message));
-        return;
+        const code = readBadge(result.data,location.origin);
+        if (code) {
+          stopCamera();
+          verifyBadge(code).catch(err => message("scan-message",err.message));
+          return;
+        }
+        message("scan-message","This QR is not a TAXA attendee badge. Keep the badge QR in view.");
       }
     }
     setTimeout(scan,140);
