@@ -209,21 +209,90 @@ async function details(id) {
 
 function badgeCode(id) { return "TAXA:"+id; }
 async function badge(row,item) {
-  const canvas = Object.assign(document.createElement("canvas"),{width:720,height:1050});
-  const ctx=canvas.getContext("2d");
-  const [portrait,logo,qr] = await Promise.all([loadImage(row.photo),loadImage("/logo.png"),
-    QRCode.toDataURL(badgeCode(row.id),{width:230,margin:4,errorCorrectionLevel:"M"}).then(loadImage)]);
-  ctx.fillStyle="#4b171b"; ctx.fillRect(0,0,720,1050);
-  ctx.fillStyle="#ba8b46"; ctx.fillRect(0,0,720,12); ctx.fillRect(0,1038,720,12);
-  ctx.fillStyle="#fff"; ctx.fillRect(278,38,164,128); ctx.drawImage(logo,278,38,164,128);
-  ctx.textAlign="center"; ctx.fillStyle="#f3d7a9"; ctx.font="bold 23px sans-serif";
-  ctx.fillText("ATTENDEE BADGE",360,218); cover(ctx,portrait,231,258,258);
-  ctx.fillStyle="#fff"; ctx.font="bold 44px sans-serif"; ctx.fillText(row.name,360,580,620);
-  ctx.font="28px sans-serif"; ctx.fillText(item.title,360,630,620);
-  ctx.font="22px sans-serif"; ctx.fillText(date(item.date),360,670,600);
-  ctx.drawImage(qr,245,714,230,230);
-  ctx.font="19px monospace"; ctx.fillText(row.id,360,987,620);
-  const download=Object.assign(document.createElement("a"),{href:canvas.toDataURL("image/png"),download:"TAXA-badge-"+row.id.slice(0,8)+".png"});
+  const canvas = Object.assign(document.createElement("canvas"), {width:720,height:1080});
+  const ctx = canvas.getContext("2d");
+  const [portrait,logo] = await Promise.all([loadImage(row.photo),loadImage("/logo.png")]);
+  const burgundy = "#4b171b", gold = "#be8f47", cream = "#fbf7ef", ink = "#331c20";
+
+  function card(x,y,width,height,radius,color) {
+    ctx.beginPath();
+    ctx.roundRect(x,y,width,height,radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function text(value,x,y,font,color,width,align="center") {
+    ctx.font = font;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(value,x,y,width);
+  }
+
+  ctx.fillStyle = cream;
+  ctx.fillRect(0,0,720,1080);
+  const header = ctx.createLinearGradient(0,0,720,330);
+  header.addColorStop(0,"#2b0e13");
+  header.addColorStop(1,"#63272c");
+  ctx.fillStyle = header;
+  ctx.fillRect(0,0,720,333);
+  ctx.fillStyle = gold;
+  ctx.fillRect(0,0,720,8);
+  ctx.fillRect(0,333,720,3);
+
+  ctx.strokeStyle = "#e5be8040";
+  ctx.lineWidth = 1.5;
+  for (const radius of [92,120,148]) {
+    for (const x of [0,720]) {
+      ctx.beginPath();
+      ctx.arc(x,166,radius,0,Math.PI*2);
+      ctx.stroke();
+    }
+  }
+  card(268,35,184,124,13,"#fff");
+  const logoHeight=110, logoWidth=logo.width*logoHeight/logo.height;
+  ctx.drawImage(logo,360-logoWidth/2,42,logoWidth,logoHeight);
+  ctx.letterSpacing="3px";
+  text("ATTENDEE PASS",360,205,"700 21px system-ui", "#f6d7a5",580);
+  ctx.letterSpacing="0px";
+
+  card(225,236,270,270,28,gold);
+  card(229,240,262,262,25,"#fff");
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(235,246,250,250,21);
+  ctx.clip();
+  cover(ctx,portrait,235,246,250);
+  ctx.restore();
+
+  text(row.name,360,578,"700 61px Georgia",ink,608);
+  text(item.title,360,630,"600 30px system-ui",burgundy,610);
+  text(date(item.date),360,670,"500 24px system-ui","#6c5658",610);
+
+  card(48,712,624,280,24,"#f0e6d7");
+  ctx.fillStyle = gold;
+  ctx.fillRect(80,765,36,3);
+  text("Event check-in",80,813,"700 34px Georgia",burgundy,292,"left");
+  text("Scan this QR code",80,856,"500 22px system-ui","#674f50",270,"left");
+  text("at the entrance.",80,885,"500 22px system-ui","#674f50",270,"left");
+
+  // Whole-pixel modules and a four-module white margin keep the exported QR sharp.
+  const modules = QRCode.create(badgeCode(row.id),{errorCorrectionLevel:"M"}).modules;
+  const quiet = 4, pixel = 6;
+  const qrSize = (modules.size + quiet * 2) * pixel;
+  const qrX = 527 - qrSize / 2, qrY = 852 - qrSize / 2;
+  card(400,725,254,254,14,"#fff");
+  ctx.fillStyle = "#141414";
+  for (let r=0;r<modules.size;r++) {
+    for (let c=0;c<modules.size;c++) {
+      if (modules.get(r,c)) ctx.fillRect(qrX+(quiet+c)*pixel,qrY+(quiet+r)*pixel,pixel,pixel);
+    }
+  }
+
+  ctx.fillStyle = burgundy;
+  ctx.fillRect(0,1015,720,65);
+  text("BADGE CODE   "+row.id,360,1054,"500 17px monospace","#fff7e7",670);
+  const download = Object.assign(document.createElement("a"), {
+    href:canvas.toDataURL("image/png"),download:"TAXA-badge-"+row.id.slice(0,8)+".png"
+  });
   download.click();
 }
 async function verify(text) {
