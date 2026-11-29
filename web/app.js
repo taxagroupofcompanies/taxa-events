@@ -116,7 +116,7 @@ async function staff() {
   }
   if (!event()) selected = events[0]?.id || "";
   show('<section class="hero"><span class="kicker">TAXA Group • Staff workspace</span><h1>Event operations</h1><p>Track registrations, payments and check-ins across your events.</p></section>'
-    +'<div class="row between toolbar"><label>Event<select id="event-select" '+(!events.length ? "disabled" : "")+'>'
+    +'<div class="toolbar"><label>Event<select id="event-select" '+(!events.length ? "disabled" : "")+'>'
     +(events.length ? events.map(item => '<option value="'+item.id+'" '+(item.id === selected ? "selected" : "")+'>'+escape(item.title)+' · '+escape(date(item.date))+'</option>').join("") : '<option>No events yet</option>')
     +'</select></label><button id="create" class="secondary">Create event</button><button id="logout" class="secondary">Sign out</button></div>'
     +'<p id="staff-message" class="notice" role="status"></p><div id="event-work"></div><dialog id="modal"></dialog>');
